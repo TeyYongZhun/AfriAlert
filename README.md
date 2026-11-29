@@ -8,7 +8,7 @@ Built for the **10Alytics Global Hackathon 2026** · Aligned with **SDG 12: Resp
 
 [![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://carewatch.streamlit.app/)
 ![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
-![Streamlit](https://img.shields.io/badge/Streamlit-1.40%2B-FF4B4B?logo=streamlit&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-1.50%2B-FF4B4B?logo=streamlit&logoColor=white)
 ![XGBoost](https://img.shields.io/badge/XGBoost-3.4.1-189FDD)
 ![Plotly](https://img.shields.io/badge/Plotly-charts-3F4F75?logo=plotly&logoColor=white)
 
@@ -33,7 +33,7 @@ CareWatch is a web application that **forecasts each health system's ICU occupan
 - **Alert:** 🟢 Normal, 🟠 High (≥ 85%), 🔴 Critical (≥ 90%)
 - **Explain:** plain-language warning signs behind each alert
 - **Act:** recommended actions for each alert level
-- **Simulate:** what-if analysis on illness rates, staffing, beds and pandemic phase
+- **Simulate:** what-if analysis on staff vacancies, current occupancy, respiratory illness and outbreak situation
 
 ## SDG Alignment
 
@@ -46,11 +46,13 @@ CareWatch is a web application that **forecasts each health system's ICU occupan
 
 ## Key Features
 
-- **Overview:** alert map, ranked early warnings and downloadable results
-- **Interactive dashboard:** forecast vs actual trends, risk heatmap, top-risk systems, driver analysis and regional comparison
-- **Health system profile:** forecast, history, warning signs, recommended actions and what-if simulator
-- **Data upload:** CSV template with validation for bringing in new data
-- **Model transparency:** accuracy metrics and feature importance
+CareWatch **predicts** ICU pressure a quarter ahead, **explains** what to do about it, and lets planners **test** solutions before committing resources.
+
+1. **🔮 Forecast & alerts:** next quarter's ICU occupancy for every health system, flagged 🔴 Critical, 🟠 High or 🟢 Normal on a map and a ranked list, with a downloadable report
+2. **🩺 Why & what to do:** plain-language reasons behind each alert, recommended actions for its level, and the system's occupancy history
+3. **🧪 What-if simulator:** change staff vacancies, current occupancy, respiratory illness or the outbreak situation and see the forecast and alert level update instantly
+
+Also included: CSV upload with a template and validation, so new regions and quarters need no code changes, and model accuracy with feature importance.
 
 ## Tech Stack
 
@@ -135,7 +137,6 @@ The app opens at `http://localhost:8501` with sample data loaded.
 ```
 CareWatch/
 ├── app.py                          # Streamlit application
-├── dashboard.py                    # Interactive dashboard
 ├── predictor.py                    # Model loading, forecasting and alert logic
 ├── carewatch_model.json            # Trained XGBoost model
 ├── model_features.json             # Model feature list
