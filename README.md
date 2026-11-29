@@ -1,3 +1,5 @@
+![CareWatch: AI Early Warning for ICU Demand](assets/cover.png)
+
 # CareWatch
 
 **AI-powered early warning for ICU demand, so health systems allocate beds, staff and critical-care supplies before shortages and waste happen.**
