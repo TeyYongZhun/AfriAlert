@@ -6,209 +6,170 @@ import streamlit as st
 
 import predictor as p
 
-LEVELS = ["High", "Medium", "Low"]
-LEVEL_ICONS = {"High": "🔴", "Medium": "🟠", "Low": "🟢"}
-# Fixed colour per disease so a filter never repaints the others
-DISEASE_COLORS = ["#257de0", "#f47230", "#00b894"]
-# Single-hue (red) ramp for risk magnitude, light = low risk, dark = high risk
-RISK_SCALE = ["#fde7e7", "#f7b4b4", "#ec7575", "#dc3c3d", "#a51f20", "#6b0f10"]
-FONT = dict(family="sans-serif", size=13)
 CHART_CONFIG = {"displayModeBar": False}
+# Single-hue (red) ramp for occupancy: light = emptier, dark = fuller
+OCCUPANCY_SCALE = ["#fde7e7", "#f7b4b4", "#ec7575", "#dc3c3d", "#a51f20", "#6b0f10"]
+SCATTER_OPTIONS = ["respiratory_illness_pct", "vacancy_rate_pct", "nurses_per_1000",
+                   "beds_per_1000", "burnout_index", "health_spend_per_capita_usd"]
 
 
 def _style(fig: go.Figure, height: int) -> go.Figure:
-    fig.update_layout(
-        height=height, margin=dict(l=10, r=10, t=40, b=10), font=FONT,
-        hoverlabel=dict(font_size=13), legend_title_text="",
-    )
+    fig.update_layout(height=height, margin=dict(l=10, r=10, t=40, b=10),
+                      font=dict(size=13), hoverlabel=dict(font_size=13), legend_title_text="",
+                      legend=dict(orientation="h", yanchor="bottom", y=1.0, x=0))
     fig.update_xaxes(showgrid=False)
-    fig.update_yaxes(gridwidth=1)
     return fig
 
 
-def _month_label(m: str) -> str:
-    return pd.to_datetime(m, format="%Y-%m").strftime("%b %Y")
+def _thresholds(fig: go.Figure, axis: str = "y") -> None:
+    add = fig.add_hline if axis == "y" else fig.add_vline
+    # layer="below" keeps the lines from blocking clicks on the bars
+    add(p.HIGH_THRESHOLD, line_dash="dash", line_color=p.LEVEL_COLORS["High"], line_width=1,
+        layer="below")
+    add(p.CRITICAL_THRESHOLD, line_dash="dash", line_color=p.LEVEL_COLORS["Critical"], line_width=1,
+        layer="below")
 
 
 def render(results: pd.DataFrame) -> None:
-    all_diseases = sorted(results["disease"].unique())
-    all_areas = sorted(results["area"].unique())
-    all_months = sorted(results["month"].unique())
-    disease_color = {d: DISEASE_COLORS[i % len(DISEASE_COLORS)] for i, d in enumerate(all_diseases)}
+    periods = (results[["period", "period_index"]].drop_duplicates()
+               .sort_values("period_index")["period"].tolist())
 
-    # ------------------------------------------------------------ filters
-    st.caption("Use the filters to explore. Hover over any chart for details; "
-               "click a bar in **Areas most at risk** to see that area.")
-    f1, f2, f3 = st.columns([1.2, 1.6, 2])
-    diseases = f1.multiselect("Diseases", all_diseases, default=all_diseases)
-    areas = f2.multiselect("Areas", all_areas, placeholder="All areas")
-    start, end = f3.select_slider(
-        "Time period", options=all_months, value=(all_months[-12], all_months[-1])
-        if len(all_months) >= 12 else (all_months[0], all_months[-1]),
-        format_func=_month_label,
-    )
+    st.caption("Use the filters to explore. Hover over any chart for details; click a bar in "
+               "**Highest forecasts** to see that health system.")
+    f1, f2 = st.columns([1, 2])
+    area_types = f1.multiselect("Area type", p.CATEGORICAL["area_type"], placeholder="All area types")
+    start, end = f2.select_slider(
+        "Time period", options=periods,
+        value=(periods[max(0, len(periods) - 8)], periods[-1]))
 
-    if not diseases:
-        st.info("Choose at least one disease to see the dashboard.")
-        return
-
-    view = results[results["disease"].isin(diseases)
-                   & results["month"].between(start, end)]
-    if areas:
-        view = view[view["area"].isin(areas)]
+    i0, i1 = periods.index(start), periods.index(end)
+    view = results[results["period"].isin(periods[i0:i1 + 1])]
+    if area_types:
+        view = view[view["area_type"].isin(area_types)]
     if view.empty:
         st.info("No data for these filters.")
         return
-
-    latest = view[view["month"] == view["month"].max()]
-
-    # Previous period of the same length, for the change figure
-    months_in = sorted(view["month"].unique())
-    idx = all_months.index(months_in[0])
-    prev_months = all_months[max(0, idx - len(months_in)):idx]
-    prev = results[results["disease"].isin(diseases) & results["month"].isin(prev_months)]
-    if areas:
-        prev = prev[prev["area"].isin(areas)]
+    latest = view[view["period_index"] == view["period_index"].max()]
+    latest_period, next_period = latest["period"].iloc[0], latest["forecast_for"].iloc[0]
 
     # ------------------------------------------------------------ KPI tiles
-    total = int(view["cases"].sum())
-    prev_total = int(prev["cases"].sum())
-    delta = f"{(total - prev_total) / prev_total:+.0%} vs previous period" if prev_total else None
     k1, k2, k3, k4 = st.columns(4)
     with k1.container(border=True):
-        st.metric("Total cases", f"{total:,}", delta, delta_color="inverse")
-    latest_label = _month_label(latest["month"].iloc[0])
+        st.metric(f"Average forecast, {next_period}", f"{latest['predicted_icu_pct'].mean():.1f}%",
+                  f"{latest['predicted_icu_pct'].mean() - latest['icu_occupancy_pct'].mean():+.1f} pts vs now",
+                  delta_color="inverse")
     with k2.container(border=True):
-        st.metric("🔴 High-risk warnings", int((latest["risk_level"] == "High").sum()),
-                  help=f"Areas at high risk, based on data up to {latest_label}")
+        st.metric("🔴 Critical alerts", int((latest["alert_level"] == "Critical").sum()),
+                  help=f"Forecast for {next_period}")
     with k3.container(border=True):
-        st.metric("🟠 Medium-risk warnings", int((latest["risk_level"] == "Medium").sum()),
-                  help=f"Areas at medium risk, based on data up to {latest_label}")
+        st.metric("🟠 High alerts", int((latest["alert_level"] == "High").sum()),
+                  help=f"Forecast for {next_period}")
     with k4.container(border=True):
-        st.metric("Average rainfall per month", f"{view['rainfall_mm'].mean():.0f} mm")
+        st.metric("Average staff vacancy rate", f"{latest['vacancy_rate_pct'].mean():.1f}%",
+                  help=f"Data for {latest_period}")
 
     # ------------------------------------------------------------ row 1
     c1, c2 = st.columns([3, 2], gap="large")
-
     with c1:
-        st.markdown("##### Cases over time")
-        trend = view.groupby(["month_date", "disease"], as_index=False)["cases"].sum()
-        fig = px.line(
-            trend, x="month_date", y="cases", facet_row="disease",
-            color="disease", color_discrete_map=disease_color, markers=True,
-            labels={"month_date": "", "cases": "Cases", "disease": "Disease"},
-            category_orders={"disease": diseases},
-        )
-        fig.update_yaxes(matches=None, title_text="", rangemode="tozero")
-        fig.for_each_annotation(lambda a: a.update(text=a.text.split("=")[-1], font=FONT))
-        fig.update_traces(line_width=2, marker_size=8,
-                          hovertemplate="%{x|%B %Y}<br>%{y:,} cases<extra></extra>")
-        fig.update_layout(showlegend=False, hovermode="x")
-        st.plotly_chart(_style(fig, 120 + 160 * len(diseases)), use_container_width=True,
-                        config=CHART_CONFIG)
-        st.caption("Each disease has its own scale because case numbers differ a lot.")
+        st.markdown("##### Average ICU occupancy: actual and forecast")
+        actual = view.groupby(["period_index", "period"], as_index=False)["icu_occupancy_pct"].mean()
+        fc = view.groupby(["period_index", "forecast_for"], as_index=False)["predicted_icu_pct"].mean()
+        fig = go.Figure()
+        fig.add_trace(go.Scatter(x=actual["period"], y=actual["icu_occupancy_pct"], name="Actual",
+                                 mode="lines+markers", line=dict(color="#257de0", width=2), marker_size=8,
+                                 hovertemplate="%{x}<br>Actual: %{y:.1f}%<extra></extra>"))
+        fig.add_trace(go.Scatter(x=fc["forecast_for"], y=fc["predicted_icu_pct"], name="Forecast",
+                                 mode="lines+markers", line=dict(color="#f47230", width=2, dash="dot"),
+                                 marker_size=8,
+                                 hovertemplate="%{x}<br>Forecast: %{y:.1f}%<extra></extra>"))
+        order = list(dict.fromkeys(list(actual["period"]) + list(fc["forecast_for"])))
+        fig.update_xaxes(categoryorder="array", categoryarray=order)
+        fig.update_yaxes(title="ICU occupancy (%)")
+        fig.update_layout(hovermode="x unified")
+        st.plotly_chart(_style(fig, 380), use_container_width=True, config=CHART_CONFIG)
 
     with c2:
-        st.markdown("##### Areas most at risk")
-        top = latest.sort_values("risk_probability", ascending=False).head(10)
-        top = top.assign(label=top["area"] + " · " + top["disease"])
-        fig = px.bar(
-            top.iloc[::-1], x="risk_probability", y="label", orientation="h",
-            color="risk_level", color_discrete_map=p.LEVEL_COLORS,
-            category_orders={"risk_level": LEVELS},
-            custom_data=["area", "disease", "cases", "risk_level"],
-            labels={"risk_probability": "Chance of outbreak", "label": "", "risk_level": "Risk"},
-        )
-        fig.update_traces(
-            hovertemplate="<b>%{customdata[0]}</b> · %{customdata[1]}<br>"
-                          "%{customdata[3]} risk: %{x:.0%}<br>%{customdata[2]:,} cases<extra></extra>",
-            marker_line_width=0,
-        )
-        fig.update_xaxes(tickformat=".0%", range=[0, 1])
-        fig.update_layout(legend=dict(orientation="h", yanchor="bottom", y=1.0, x=0), bargap=0.25)
-        event = st.plotly_chart(_style(fig, 440), use_container_width=True, config=CHART_CONFIG,
-                                on_select="rerun", selection_mode="points", key="top_areas")
-        st.caption(f"Forecast for the month after {_month_label(latest['month'].iloc[0])}.")
+        st.markdown(f"##### Highest forecasts for {next_period}")
+        top = latest.sort_values("predicted_icu_pct", ascending=False).head(10).iloc[::-1]
+        fig = px.bar(top, x="predicted_icu_pct", y="system", orientation="h",
+                     color="alert_level", color_discrete_map=p.LEVEL_COLORS,
+                     category_orders={"alert_level": p.LEVELS},
+                     custom_data=["system", "country", "icu_occupancy_pct", "alert_level"],
+                     labels={"predicted_icu_pct": "Forecast ICU occupancy (%)", "system": ""})
+        fig.update_traces(marker_line_width=0, hovertemplate=(
+            "<b>%{customdata[0]}</b>, %{customdata[1]}<br>Forecast: %{x:.1f}% (%{customdata[3]})"
+            "<br>Now: %{customdata[2]:.1f}%<extra></extra>"))
+        _thresholds(fig, axis="x")
+        fig.update_xaxes(range=[50, 100])
+        fig.update_yaxes(categoryorder="array", categoryarray=list(top["system"]))
+        fig.update_layout(bargap=0.25)
+        event = st.plotly_chart(_style(fig, 380), use_container_width=True, config=CHART_CONFIG,
+                                on_select="rerun", selection_mode="points", key="top_systems")
+        st.caption("Dashed lines: 🟠 High and 🔴 Critical thresholds.")
 
-    # Drill-down when a bar is clicked
     points = event.selection.points if event and event.selection else []
     if points:
-        area, disease = points[0]["customdata"][0], points[0]["customdata"][1]
-        row = latest[(latest["area"] == area) & (latest["disease"] == disease)].iloc[0]
+        system = points[0]["customdata"][0]
+        row = latest[latest["system"] == system].iloc[0]
         with st.container(border=True):
             d1, d2 = st.columns([1, 2])
-            d1.markdown(f"#### {LEVEL_ICONS[row['risk_level']]} {area} · {disease}")
-            d1.markdown(f"**{row['risk_level']} risk** ({row['risk_probability']:.0%} chance of an outbreak)")
+            d1.markdown(f"#### {p.LEVEL_ICONS[row['alert_level']]} {system}, {row['country']}")
+            d1.markdown(f"**{row['alert_level']}** · {row['icu_occupancy_pct']:.1f}% full now · "
+                        f"{row['predicted_icu_pct']:.1f}% forecast for {next_period}")
             for s in p.warning_signs(row):
                 d1.markdown(f"- {s}")
             d2.markdown("**What to do**")
-            for a in p.ACTIONS[row["risk_level"]]:
+            for a in p.ACTIONS[row["alert_level"]]:
                 d2.markdown(f"- {a}")
 
-    # ------------------------------------------------------------ row 2
-    st.markdown("##### Risk by area and month")
-    heat_disease = diseases[0] if len(diseases) == 1 else st.radio(
-        "Disease for this chart", diseases, horizontal=True, key="heat_disease")
-    heat = view[view["disease"] == heat_disease]
-    grid = heat.pivot_table(index="area", columns="month", values="risk_probability")
-    cases = heat.pivot_table(index="area", columns="month", values="cases")
-    grid = grid.loc[grid.mean(axis=1).sort_values().index]  # highest-risk areas on top
-    cases = cases.loc[grid.index]
+    # ------------------------------------------------------------ row 2: heatmap
+    st.markdown("##### Forecast ICU occupancy by health system")
+    grid = view.pivot_table(index="system", columns="forecast_for", values="predicted_icu_pct")
+    grid = grid[sorted(grid.columns, key=lambda s: (int(s[:4]), int(s[-1])))]
+    grid = grid.loc[grid.mean(axis=1).sort_values().index]  # fullest systems on top
     fig = go.Figure(go.Heatmap(
-        z=grid.values, x=[_month_label(m) for m in grid.columns], y=grid.index,
-        customdata=cases.values, colorscale=RISK_SCALE, zmin=0, zmax=1, xgap=2, ygap=2,
-        colorbar=dict(title="Risk", tickformat=".0%", thickness=12),
-        hovertemplate="<b>%{y}</b> · %{x}<br>Risk: %{z:.0%}<br>Cases: %{customdata:,}<extra></extra>",
-    ))
-    st.plotly_chart(_style(fig, 120 + 26 * len(grid)), use_container_width=True, config=CHART_CONFIG)
-    st.caption("Darker squares mean a higher chance of an outbreak the following month.")
+        z=grid.values, x=list(grid.columns), y=list(grid.index), colorscale=OCCUPANCY_SCALE,
+        zmin=60, zmax=95, xgap=2, ygap=2,
+        colorbar=dict(title="%", thickness=12),
+        hovertemplate="<b>%{y}</b> · %{x}<br>Forecast: %{z:.1f}%<extra></extra>"))
+    st.plotly_chart(_style(fig, 120 + 24 * len(grid)), use_container_width=True, config=CHART_CONFIG)
+    st.caption("Darker squares mean a fuller ICU is expected that quarter.")
 
     # ------------------------------------------------------------ row 3
     r1, r2 = st.columns(2, gap="large")
-
     with r1:
-        st.markdown("##### Warnings issued per month")
-        counts = (view[view["risk_level"] != "Low"]
-                  .groupby(["month_date", "risk_level"]).size().reset_index(name="areas"))
-        if counts.empty:
-            st.success("No medium or high warnings in this period.")
-        else:
-            fig = px.bar(
-                counts, x="month_date", y="areas", color="risk_level",
-                color_discrete_map=p.LEVEL_COLORS, category_orders={"risk_level": LEVELS},
-                labels={"month_date": "", "areas": "Warnings", "risk_level": "Risk"},
-            )
-            fig.update_traces(hovertemplate="%{x|%B %Y}<br>%{y} warnings<extra></extra>",
-                              marker_line_width=0)
-            fig.update_layout(legend=dict(orientation="h", yanchor="bottom", y=1.0, x=0), bargap=0.2)
-            st.plotly_chart(_style(fig, 340), use_container_width=True, config=CHART_CONFIG)
+        st.markdown("##### What drives pressure?")
+        x = st.selectbox("Compare forecast with", SCATTER_OPTIONS, format_func=p.LABELS.get)
+        fig = px.scatter(view, x=x, y="predicted_icu_pct", color="alert_level",
+                         color_discrete_map=p.LEVEL_COLORS, category_orders={"alert_level": p.LEVELS},
+                         custom_data=["system", "period"],
+                         labels={x: p.LABELS[x], "predicted_icu_pct": "Forecast ICU occupancy (%)"})
+        fig.update_traces(marker=dict(size=9, opacity=0.85, line=dict(width=1, color="white")),
+                          hovertemplate="<b>%{customdata[0]}</b> · %{customdata[1]}<br>"
+                                        "%{x}<br>Forecast: %{y:.1f}%<extra></extra>")
+        _thresholds(fig)
+        st.plotly_chart(_style(fig, 360), use_container_width=True, config=CHART_CONFIG)
 
     with r2:
-        st.markdown("##### Rainfall and cases")
-        sc_disease = diseases[0] if len(diseases) == 1 else st.radio(
-            "Disease for this chart", diseases, horizontal=True, key="scatter_disease")
-        sc = view[view["disease"] == sc_disease]
-        fig = px.scatter(
-            sc, x="rainfall_last_month", y="cases", color="risk_level",
-            color_discrete_map=p.LEVEL_COLORS, category_orders={"risk_level": LEVELS},
-            custom_data=["area", "month"],
-            labels={"rainfall_last_month": "Rainfall the month before (mm)",
-                    "cases": "Cases", "risk_level": "Risk"},
-        )
-        fig.update_traces(
-            marker=dict(size=9, line=dict(width=1, color="white"), opacity=0.85),
-            hovertemplate="<b>%{customdata[0]}</b> · %{customdata[1]}<br>"
-                          "Rainfall before: %{x:.0f} mm<br>Cases: %{y:,}<extra></extra>",
-        )
-        fig.update_layout(legend=dict(orientation="h", yanchor="bottom", y=1.0, x=0))
-        st.plotly_chart(_style(fig, 340), use_container_width=True, config=CHART_CONFIG)
+        st.markdown("##### Average by WHO region")
+        by_country = (latest.groupby("who_region", as_index=False)
+                      .agg(forecast=("predicted_icu_pct", "mean"), now=("icu_occupancy_pct", "mean"),
+                           systems=("system", "count"))
+                      .sort_values("forecast"))
+        fig = px.bar(by_country, x="forecast", y="who_region", orientation="h",
+                     custom_data=["now", "systems"],
+                     labels={"forecast": f"Average forecast for {next_period} (%)", "who_region": ""})
+        fig.update_traces(marker_color="#257de0", marker_line_width=0, hovertemplate=(
+            "<b>%{y}</b><br>Forecast: %{x:.1f}%<br>Now: %{customdata[0]:.1f}%"
+            "<br>%{customdata[1]} health system(s)<extra></extra>"))
+        _thresholds(fig, axis="x")
+        fig.update_xaxes(range=[50, 100])
+        fig.update_layout(bargap=0.3)
+        st.plotly_chart(_style(fig, 360), use_container_width=True,
+                        config=CHART_CONFIG)
 
     with st.expander("See the data behind these charts"):
-        st.dataframe(
-            view[["month", "area", "disease", "cases", "rainfall_mm", "avg_temp_c",
-                  "humidity_pct", "risk_level", "risk_probability"]]
-            .sort_values(["month", "risk_probability"], ascending=[False, False]),
-            hide_index=True, use_container_width=True,
-            column_config={"risk_probability": st.column_config.ProgressColumn(
-                "Risk", format="percent", min_value=0, max_value=1)},
-        )
+        cols = ["period", "system", "country", "icu_occupancy_pct", "predicted_icu_pct",
+                "alert_level", "respiratory_illness_pct", "nurses_per_1000", "vacancy_rate_pct"]
+        st.dataframe(view[cols].sort_values(["period", "predicted_icu_pct"], ascending=[False, False])
+                     .rename(columns=p.LABELS), hide_index=True, use_container_width=True)
