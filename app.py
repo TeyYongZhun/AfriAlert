@@ -1,4 +1,4 @@
-"""AfriAlert — health system early-warning prototype.
+"""CareWatch — health system early-warning prototype.
 
 Run:  streamlit run app.py
 """
@@ -15,7 +15,7 @@ import predictor as p
 SAMPLE_FILE = Path(__file__).resolve().parent / "data" / "sample_data.csv"
 CHART_CONFIG = {"displayModeBar": False}
 
-st.set_page_config(page_title="AfriAlert", page_icon="🚨", layout="wide")
+st.set_page_config(page_title="CareWatch", page_icon="🚨", layout="wide")
 
 
 @st.cache_data
@@ -36,14 +36,14 @@ results = run_predictions(data)
 
 # ---------------------------------------------------------------- sidebar
 with st.sidebar:
-    st.title("🚨 AfriAlert")
+    st.title("🚨 CareWatch")
     st.caption("Health system early warning")
 
     periods = (results[["period", "period_index"]].drop_duplicates()
                .sort_values("period_index", ascending=False)["period"].tolist())
     period = st.selectbox("Data up to", periods,
                           help="Pick the latest quarter of data you have. "
-                               "AfriAlert forecasts the quarter after.")
+                               "CareWatch forecasts the quarter after.")
     regions = st.multiselect("WHO regions", sorted(results["who_region"].unique()),
                              placeholder="All regions")
     in_region = results[results["who_region"].isin(regions)] if regions else results
@@ -124,7 +124,7 @@ with tab_overview:
         },
     )
     st.download_button("⬇️ Download this report (CSV)", table.to_csv(index=False).encode(),
-                       file_name=f"afrialert_forecast_{forecast_for.replace(' ', '_')}.csv",
+                       file_name=f"carewatch_forecast_{forecast_for.replace(' ', '_')}.csv",
                        mime="text/csv")
 
 # ---------------------------------------------------------------- dashboard
@@ -214,10 +214,10 @@ with tab_upload:
     st.markdown(
         "1. Download the template below.\n"
         "2. Fill in one row per **health system and quarter**.\n"
-        "3. Upload the file. AfriAlert forecasts the next quarter for every row."
+        "3. Upload the file. CareWatch forecasts the next quarter for every row."
     )
     st.download_button("⬇️ Download template (CSV)", load_sample().head(3).to_csv(index=False).encode(),
-                       file_name="afrialert_template.csv", mime="text/csv")
+                       file_name="carewatch_template.csv", mime="text/csv")
     with st.expander("What each column means"):
         guide = [("system", "Health system, state or district name", "Lagos"),
                  ("country", "Country", "Nigeria"),
@@ -249,9 +249,9 @@ with tab_upload:
 
 # ---------------------------------------------------------------- about
 with tab_about:
-    st.subheader("How AfriAlert works")
+    st.subheader("How CareWatch works")
     st.markdown(
-        "AfriAlert uses a machine-learning model (XGBoost) trained on 2018–2023 data from "
+        "CareWatch uses a machine-learning model (XGBoost) trained on 2018–2023 data from "
         "212 health systems in 32 countries. From this quarter's ICU occupancy, hospital "
         "capacity, staffing, respiratory illness and regional context, it forecasts each "
         "health system's **ICU occupancy next quarter**, so health authorities can prepare "
@@ -276,7 +276,7 @@ with tab_about:
         )
         st.markdown("#### Please note")
         st.markdown(
-            "- AfriAlert supports decisions; it does not replace local knowledge.\n"
+            "- CareWatch supports decisions; it does not replace local knowledge.\n"
             "- Forecasts tend to stay closer to the average than real occupancy does, so very full "
             "ICUs may be forecast slightly lower than they turn out.\n"
             "- The example data in this app is illustrative. Upload real data for real forecasts."

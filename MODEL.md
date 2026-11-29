@@ -1,4 +1,4 @@
-# AfriAlert Model
+# CareWatch Model
 
 ## What it does
 Predicts a health system's **ICU occupancy (%) for the next quarter** from this quarter's hospital, workforce and regional data. This gives health planners an early warning before ICU capacity runs out.
@@ -28,7 +28,7 @@ Predicts a health system's **ICU occupancy (%) for the next quarter** from this 
 ## Results (2024 test set)
 | Model | MAE | RMSE |
 |---|---|---|
-| **AfriAlert (XGBoost)** | **2.98** | **3.77** |
+| **CareWatch (XGBoost)** | **2.98** | **3.77** |
 | Baseline (next quarter = this quarter) | 3.53 | – |
 
 On average, predictions are within about **3 percentage points** of actual ICU occupancy, about 16% better than the baseline.
@@ -36,7 +36,7 @@ On average, predictions are within about **3 percentage points** of actual ICU o
 ## Files
 | File | Contents |
 |---|---|
-| `afrialert_model.pkl` | Trained model (joblib) |
+| `carewatch_model.pkl` | Trained model (joblib) |
 | `model_features.pkl` | List of the 34 input column names, in order |
 | `model_training.ipynb` | Data preparation, training and evaluation |
 
@@ -46,5 +46,5 @@ On average, predictions are within about **3 percentage points** of actual ICU o
 3. `model.predict(row)` returns the predicted ICU occupancy (%).
 
 ## Notes
-- The `.pkl` model needs `xgboost==3.4.1`. It was saved on Linux (Colab) and fails to load on Windows. For Windows, export `afrialert_model.json` with `model.save_model()`.
+- The `.pkl` model needs `xgboost==3.4.1`. It was saved on Linux (Colab) and fails to load on Windows. For Windows, export `carewatch_model.json` with `model.save_model()`.
 - Missing numeric values were filled with the column median during training.

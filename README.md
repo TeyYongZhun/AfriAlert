@@ -1,7 +1,7 @@
-# AfriAlert
+# CareWatch
 Health system early-warning prototype
 
-AfriAlert forecasts each health system's **ICU occupancy for the next quarter**, using a trained machine-learning model (XGBoost) and this quarter's capacity, workforce, respiratory illness and regional data. The app flags health systems as 🟢 Normal, 🟠 High (≥ 85% full) or 🔴 Critical (≥ 90% full), so public health authorities can prepare beds, staff, medicines and supplies early.
+CareWatch forecasts each health system's **ICU occupancy for the next quarter**, using a trained machine-learning model (XGBoost) and this quarter's capacity, workforce, respiratory illness and regional data. The app flags health systems as 🟢 Normal, 🟠 High (≥ 85% full) or 🔴 Critical (≥ 90% full), so public health authorities can prepare beds, staff, medicines and supplies early.
 
 ## Run the app
 
@@ -37,7 +37,7 @@ An alert uses **whichever is higher: the ICU occupancy now or the forecast** for
 
 ## The model
 
-The app loads `afrialert_model.json` and `model_features.json`. See [MODEL.md](MODEL.md) for training details and accuracy. On 2024 test data the forecasts were within about 3 percentage points of the real occupancy on average.
+The app loads `carewatch_model.json` and `model_features.json`. See [MODEL.md](MODEL.md) for training details and accuracy. On 2024 test data the forecasts were within about 3 percentage points of the real occupancy on average.
 
 ## Example data
 
@@ -54,13 +54,13 @@ One row per health system and quarter. The **How it works** and **Upload data** 
 ## Project structure
 
 ```
-AfriAlert/
+CareWatch/
 ├── app.py                         # the Streamlit app
 ├── dashboard.py                   # the interactive dashboard tab
 ├── predictor.py                   # loads the model, makes forecasts, alert levels
-├── afrialert_model.json           # trained XGBoost model
+├── carewatch_model.json           # trained XGBoost model
 ├── model_features.json            # the model's 34 input columns, in order
-├── AfriAlert_Model_Training.ipynb # data preparation, training and evaluation
+├── CareWatch_Model_Training.ipynb # data preparation, training and evaluation
 ├── MODEL.md                       # model documentation
 ├── data/sample_data.csv           # illustrative example input data
 ├── scripts/make_sample_data.py    # generates the example data

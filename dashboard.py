@@ -1,4 +1,4 @@
-"""Interactive dashboard tab for the AfriAlert app."""
+"""Interactive dashboard tab for the CareWatch app."""
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
