@@ -1,6 +1,6 @@
-"""Loads the trained AfriAlert model and turns health-system data into forecasts.
+"""Loads the trained CareWatch model and turns health-system data into forecasts.
 
-The model (afrialert_model.json) predicts each health system's ICU occupancy (%)
+The model (carewatch_model.json) predicts each health system's ICU occupancy (%)
 for the NEXT quarter from this quarter's capacity, workforce and context data.
 See MODEL.md for how it was trained.
 """
@@ -14,7 +14,7 @@ import pandas as pd
 from xgboost import XGBRegressor
 
 ROOT = Path(__file__).resolve().parent
-MODEL_FILE = ROOT / "afrialert_model.json"
+MODEL_FILE = ROOT / "carewatch_model.json"
 FEATURES_FILE = ROOT / "model_features.json"
 
 NUMERIC = [

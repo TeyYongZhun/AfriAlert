@@ -1,4 +1,4 @@
-"""Generate example input data for the AfriAlert app.
+"""Generate example input data for the CareWatch app.
 
 The values are made up (within realistic ranges) so the app can be shown
 without the original training data. Health systems span all six WHO regions
