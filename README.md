@@ -1,68 +1,155 @@
 # CareWatch
-Health system early-warning prototype
 
-CareWatch forecasts each health system's **ICU occupancy for the next quarter**, using a trained machine-learning model (XGBoost) and this quarter's capacity, workforce, respiratory illness and regional data. The app flags health systems as 🟢 Normal, 🟠 High (≥ 85% full) or 🔴 Critical (≥ 90% full), so public health authorities can prepare beds, staff, medicines and supplies early.
+**AI-powered early warning for ICU demand, so health systems allocate beds, staff and critical-care supplies before shortages and waste happen.**
 
-## Run the app
+Built for the **10Alytics Global Hackathon 2026** · Aligned with **SDG 12: Responsible Consumption and Production**
+
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-1.40%2B-FF4B4B?logo=streamlit&logoColor=white)
+![XGBoost](https://img.shields.io/badge/XGBoost-3.4.1-189FDD)
+![Plotly](https://img.shields.io/badge/Plotly-charts-3F4F75?logo=plotly&logoColor=white)
+
+**Demo video:** [link] · **Pitch deck:** [link]
+
+---
+
+## Problem Statement
+
+ICUs are among the most resource-intensive parts of any health system, yet capacity is usually planned **reactively**. This creates waste in both directions:
+
+- **Over-preparation:** stockpiled drugs and protective equipment expire unused, and surge capacity sits idle.
+- **Under-preparation:** sudden demand forces costly emergency procurement, urgent freight, cancelled surgeries and last-minute patient transfers.
+
+Health authorities lack a simple, data-driven way to see **where ICU demand will rise next**, early enough to redistribute existing resources.
+
+## Solution
+
+CareWatch is a web application that **forecasts each health system's ICU occupancy one quarter ahead** using an XGBoost model trained on capacity, performance, workforce, respiratory illness and regional data.
+
+- **Forecast:** predicted ICU occupancy (%) for the next quarter
+- **Alert:** 🟢 Normal, 🟠 High (≥ 85%), 🔴 Critical (≥ 90%)
+- **Explain:** plain-language warning signs behind each alert
+- **Act:** recommended actions for each alert level
+- **Simulate:** what-if analysis on illness rates, staffing, beds and pandemic phase
+
+## SDG Alignment
+
+| Target | Contribution |
+|---|---|
+| **12.2:** Efficient use of resources | Matches oxygen, medicines and equipment to forecast demand |
+| **12.5:** Reduce waste generation | Fewer critical-care supplies expire unused |
+| **12.7:** Sustainable procurement | A quarter's notice replaces emergency purchasing with planned procurement |
+| **3.d:** Health early warning *(co-benefit)* | Flags capacity risk before ICUs are overwhelmed |
+
+## Key Features
+
+- **Overview:** alert map, ranked early warnings and downloadable results
+- **Interactive dashboard:** forecast vs actual trends, risk heatmap, top-risk systems, driver analysis and regional comparison
+- **Health system profile:** forecast, history, warning signs, recommended actions and what-if simulator
+- **Data upload:** CSV template with validation for bringing in new data
+- **Model transparency:** accuracy metrics and feature importance
+
+## Tech Stack
+
+| Category | Tools |
+|---|---|
+| Language | Python |
+| Machine learning | XGBoost, scikit-learn |
+| Data processing | pandas, NumPy |
+| Application | Streamlit |
+| Visualisation | Plotly |
+| Development | Jupyter Notebook (Google Colab), Git, GitHub |
+
+## Data and Methodology
+
+**Dataset:** five linked tables (health performance, workforce, health systems, countries and dates) covering health systems across all six WHO regions and four income groups, 2018–2024.
+
+**Pipeline** ([CareWatch_Model_Training.ipynb](CareWatch_Model_Training.ipynb)):
+
+1. Merged the tables, joining workforce data point-in-time (`merge_asof`) to prevent leakage
+2. Created the target: next quarter's ICU occupancy
+3. Imputed missing values with medians and one-hot encoded categorical features (34 features)
+4. Applied a time-based split: trained on 2018–2023 (5,088 rows), tested on 2024 (636 rows)
+5. Trained an XGBoost regressor and compared it with a persistence baseline
+
+**Alert logic:** uses the higher of current and forecast occupancy, so systems that are already near capacity are never under-flagged.
+
+See [MODEL.md](MODEL.md) for full model details.
+
+## Results and Insights
+
+| Model | MAE | RMSE |
+|---|---|---|
+| **CareWatch (XGBoost)** | **2.98** | **3.77** |
+| Baseline (no change) | 3.53 | – |
+
+Forecasts are within **~3 percentage points** of actual ICU occupancy, **16% more accurate** than the baseline.
+
+**Key drivers:** current occupancy (69% of model gain), pandemic phase, health spending per capita, bed capacity and respiratory illness prevalence.
+
+- ICU pressure is persistent: systems already near capacity need immediate action.
+- Respiratory illness and outbreak phase drive demand, so supply planning should follow surveillance data.
+- Low funding, few beds and workforce strain (nurse shortages, burnout) raise forecast risk.
+
+## Impact Measurement
+
+| Area | Metric |
+|---|---|
+| Waste reduction | Value of expired critical-care drugs and PPE |
+| Resource optimisation | ICU bed utilisation and idle surge capacity |
+| Procurement | Share of emergency vs planned purchases |
+| Environmental | Urgent freight shipments and related emissions |
+| Operational | Alert lead time before capacity breach; cancelled surgeries |
+
+These metrics are designed to be tracked over a one-year pilot against a pre-deployment baseline.
+
+## Scalability and Sustainability
+
+- Uses routine indicators that most health ministries already collect
+- Lightweight model that runs in seconds on standard hardware, with no GPU required
+- New regions and periods are added via CSV upload, with no code changes
+- Retrainable annually with the included notebook; deployable on Streamlit Community Cloud at no cost
+
+## Getting Started
 
 ```bash
+git clone https://github.com/TeyYongZhun/CareWatch.git
+cd CareWatch
 pip install -r requirements.txt
-```
-
-```bash
 streamlit run app.py
 ```
 
-The app opens in your browser at http://localhost:8501.
+The app opens at `http://localhost:8501` with sample data loaded.
 
-## What the app shows
+> **Note:** `data/sample_data.csv` contains illustrative inputs for demonstration. Forecasts are genuine model outputs.
 
-- **Overview:** a map of health systems coloured by alert level, a list of early warnings with the reasons behind them, and a table of all health systems you can download as CSV.
-- **Dashboard:** interactive charts with filters for area type and time period: average actual against forecast occupancy, the highest forecasts (click a bar for details and recommended actions), a heatmap of forecasts by health system and quarter, a chart comparing forecasts with a factor you choose (e.g. respiratory illness or staff vacancies), and averages by WHO region. Hover over any chart for exact figures.
-- **Health system details:** the forecast and alert for one health system, what to do, what the data shows, its occupancy history, and a **what-if** tool. Change respiratory illness, staffing, beds or the outbreak situation and see the forecast update.
-- **Upload data:** download a template, fill it in and upload your own data. The file is checked and any problems are explained in plain language.
-- **How it works:** alert levels, model accuracy and which inputs matter most.
-
-Use the sidebar to choose the latest quarter of data and filter by WHO region or country.
-
-## Alert levels
-
-An alert uses **whichever is higher: the ICU occupancy now or the forecast** for next quarter. The model tends to forecast towards the average (about 75%), so an ICU that is already very full could otherwise show as Normal. Thresholds are set at the top of `predictor.py`.
-
-| Alert | ICU occupancy (now or forecast) |
-|---|---|
-| 🔴 Critical | 90% or more |
-| 🟠 High | 85% to 90% |
-| 🟢 Normal | below 85% |
-
-## The model
-
-The app loads `carewatch_model.json` and `model_features.json`. See [MODEL.md](MODEL.md) for training details and accuracy. On 2024 test data the forecasts were within about 3 percentage points of the real occupancy on average.
-
-## Example data
-
-`data/sample_data.csv` holds **illustrative input data** for 24 health systems in 24 countries across all six WHO regions and four income groups, from 2022 to 2025, within realistic ranges. The forecasts shown are real model outputs, but the input numbers are made up. Upload real data for real forecasts. To regenerate the example data, run `python scripts/make_sample_data.py`.
-
-## Data format
-
-One row per health system and quarter. The **How it works** and **Upload data** tabs list every column. In short:
-
-- **Identity:** `system`, `country`, `latitude`, `longitude`, `year`, `quarter`
-- **Numbers:** `icu_occupancy_pct`, `beds_per_1000`, `ed_4hr_pct`, `elective_wait_weeks`, `avg_length_of_stay_days`, `readmission_30d_pct`, `health_spend_per_capita_usd`, `respiratory_illness_pct`, `doctors_per_1000`, `nurses_per_1000`, `vacancy_rate_pct`, `burnout_index`, `international_recruit_pct`, `population_thousands`, `hospitals_count`
-- **Categories:** `area_type` (Metropolitan, Mixed, Rural, Urban), `who_region`, `income_group`, `pandemic_phase` (Pre-Pandemic, Acute Pandemic, Recovery, Post-Pandemic)
-
-## Project structure
+## Project Structure
 
 ```
 CareWatch/
-├── app.py                         # the Streamlit app
-├── dashboard.py                   # the interactive dashboard tab
-├── predictor.py                   # loads the model, makes forecasts, alert levels
-├── carewatch_model.json           # trained XGBoost model
-├── model_features.json            # the model's 34 input columns, in order
-├── CareWatch_Model_Training.ipynb # data preparation, training and evaluation
-├── MODEL.md                       # model documentation
-├── data/sample_data.csv           # illustrative example input data
-├── scripts/make_sample_data.py    # generates the example data
+├── app.py                          # Streamlit application
+├── dashboard.py                    # Interactive dashboard
+├── predictor.py                    # Model loading, forecasting and alert logic
+├── carewatch_model.json            # Trained XGBoost model
+├── model_features.json             # Model feature list
+├── CareWatch_Model_Training.ipynb  # Data preparation, training and evaluation
+├── MODEL.md                        # Model documentation
+├── data/sample_data.csv            # Sample input data
+├── scripts/make_sample_data.py     # Sample data generator
 └── requirements.txt
 ```
+
+## Future Work
+
+- Forecast supply needs (oxygen, drugs, PPE) directly from predicted occupancy
+- Integrate with national health information systems such as DHIS2
+- Add prediction intervals and multi-quarter forecasts
+- Automated SMS and email alerts
+
+## Team
+
+| Name | Role |
+|---|---|
+| Aishat Mukaila | Research, Ideation and Video Production |
+| Tey Yong Zhun | Machine Learning and Prototype Enhancement |
+| Blessing Adams | Full-Stack Prototype Developer |
