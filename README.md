@@ -18,6 +18,7 @@ The app opens in your browser at http://localhost:8501.
 ## What the app shows
 
 - **Overview:** a map of areas coloured by risk (🔴 High, 🟠 Medium, 🟢 Low), a list of early warnings with the reasons behind them, and a table of all areas you can download as CSV.
+- **Dashboard:** interactive charts with filters for disease, area and time period: total cases and warning counts, cases over time, the areas most at risk (click a bar for details and recommended actions), a risk heatmap by area and month, warnings issued per month, and rainfall against cases. Hover over any chart for exact figures.
 - **Area details:** the risk level for one area, recommended actions, and charts of cases, rainfall and predicted risk over time.
 - **Upload data:** download a template, fill it in and upload your own data. The file is checked and any problems are explained in plain language.
 - **How it works:** what the risk levels mean, plus limitations.
@@ -62,6 +63,7 @@ The app detects them automatically and leaves demo mode. No app code changes are
 ```
 AfriAlert/
 ├── app.py                         # the Streamlit app
+├── dashboard.py                   # the interactive dashboard tab
 ├── predictor.py                   # features, risk levels, model loading (hand-off point)
 ├── data/sample_data.csv           # made-up demo data
 ├── scripts/make_sample_data.py    # generates the demo data
