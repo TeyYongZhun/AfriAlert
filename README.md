@@ -6,12 +6,13 @@
 
 Built for the **10Alytics Global Hackathon 2026** · Aligned with **SDG 12: Responsible Consumption and Production**
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://carewatch.streamlit.app/)
+![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.40%2B-FF4B4B?logo=streamlit&logoColor=white)
 ![XGBoost](https://img.shields.io/badge/XGBoost-3.4.1-189FDD)
 ![Plotly](https://img.shields.io/badge/Plotly-charts-3F4F75?logo=plotly&logoColor=white)
 
-**Demo video:** [link] · **Pitch deck:** [link]
+**Live app:** [carewatch.streamlit.app](https://carewatch.streamlit.app/) · **Demo video:** [link] · **Pitch deck:** [link]
 
 ---
 
@@ -110,9 +111,13 @@ These metrics are designed to be tracked over a one-year pilot against a pre-dep
 - Uses routine indicators that most health ministries already collect
 - Lightweight model that runs in seconds on standard hardware, with no GPU required
 - New regions and periods are added via CSV upload, with no code changes
-- Retrainable annually with the included notebook; deployable on Streamlit Community Cloud at no cost
+- Retrainable annually with the included notebook; deployed on Streamlit Community Cloud at no cost
 
 ## Getting Started
+
+**Try it online:** https://carewatch.streamlit.app/. You don't need to install anything.
+
+**Run locally** (Python 3.12+):
 
 ```bash
 git clone https://github.com/TeyYongZhun/CareWatch.git
