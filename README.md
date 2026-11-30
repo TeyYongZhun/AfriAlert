@@ -1,100 +1,150 @@
 ![CareWatch: AI Early Warning for ICU Demand](assets/cover.png)
 
-# CareWatch
+<h1 align="center">CareWatch</h1>
 
-**AI-powered early warning for ICU demand, so health systems allocate beds, staff and critical-care supplies before shortages and waste happen.**
+<p align="center">
+  <b>AI early warning for ICU demand.</b><br>
+  CareWatch forecasts every health system's ICU occupancy one quarter ahead, so health authorities can move beds, staff and critical-care supplies <i>before</i> shortages and waste happen.
+</p>
 
-Built for the **10Alytics Global Hackathon 2026** · Aligned with **SDG 12: Responsible Consumption and Production**
+<p align="center">
+  <a href="https://carewatch.streamlit.app/"><img alt="Live app" src="https://img.shields.io/badge/Live%20app-carewatch.streamlit.app-FF4B4B?logo=streamlit&logoColor=white"></a>
+  <a href="https://www.youtube.com/watch?v=yCua8HwOHLA"><img alt="Demo video" src="https://img.shields.io/badge/Demo-YouTube-FF0000?logo=youtube&logoColor=white"></a>
+  <a href="docs/CareWatch_slides.pdf"><img alt="Pitch deck" src="https://img.shields.io/badge/Pitch%20deck-PDF-1F3A9E?logo=adobeacrobatreader&logoColor=white"></a>
+  <img alt="SDG 12" src="https://img.shields.io/badge/SDG-12%20Responsible%20Consumption-BF8B2E">
+</p>
 
-[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://carewatch.streamlit.app/)
-![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
-![Streamlit](https://img.shields.io/badge/Streamlit-1.40%2B-FF4B4B?logo=streamlit&logoColor=white)
-![XGBoost](https://img.shields.io/badge/XGBoost-3.4.1-189FDD)
-![Plotly](https://img.shields.io/badge/Plotly-charts-3F4F75?logo=plotly&logoColor=white)
+<p align="center">
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white">
+  <img alt="XGBoost" src="https://img.shields.io/badge/XGBoost-3.4.1-189FDD">
+  <img alt="Streamlit" src="https://img.shields.io/badge/Streamlit-1.40%2B-FF4B4B?logo=streamlit&logoColor=white">
+  <img alt="Plotly" src="https://img.shields.io/badge/Plotly-charts-3F4F75?logo=plotly&logoColor=white">
+</p>
 
-**Live app:** [carewatch.streamlit.app](https://carewatch.streamlit.app/) · **Demo video:** [link] · **Pitch deck:** [link]
+<p align="center"><b>10Alytics Global Hackathon 2026</b> · Team CareWatch</p>
 
 ---
 
-## Problem Statement
+## At a glance
 
-ICUs are among the most resource-intensive parts of any health system, yet capacity is usually planned **reactively**. This creates waste in both directions:
+| | |
+|---|---|
+| **Problem** | ICU capacity is planned reactively, wasting resources in both directions: supplies expire when demand is over-estimated, and emergency procurement, cancelled surgeries and patient transfers follow when it is under-estimated. |
+| **Solution** | A web app that forecasts next quarter's ICU occupancy for every health system, raises a Normal, High or Critical alert, explains why, and recommends what to do. |
+| **Model** | XGBoost regressor with 34 inputs, trained on 2018–2023 data from 212 health systems in 32 countries across all six WHO regions. |
+| **Result** | On unseen 2024 data, forecasts are within **2.98 percentage points** on average, **16% more accurate** than a "same as now" baseline. |
+| **Impact** | Turns emergency buying into planned procurement and reduces expired critical-care stock (SDG 12.2, 12.5, 12.7). |
 
-- **Over-preparation:** stockpiled drugs and protective equipment expire unused, and surge capacity sits idle.
+## Demo
+
+[![Watch the CareWatch demo on YouTube](https://img.youtube.com/vi/yCua8HwOHLA/maxresdefault.jpg)](https://www.youtube.com/watch?v=yCua8HwOHLA)
+
+**Try it yourself in two minutes:** open [carewatch.streamlit.app](https://carewatch.streamlit.app/), then:
+
+1. **Overview:** see which health systems are on High or Critical alert next quarter, on the map and in the early-warning list.
+2. **Dashboard:** compare actual and forecast occupancy, and see every system ranked by forecast risk.
+3. **Health system details:** choose *Lagos* to see its forecast, warning signs and recommended actions.
+4. **What if…?:** set *Outbreak situation* to *Acute Pandemic* and raise respiratory illness. The forecast updates instantly.
+5. **Upload data:** download the CSV template to see how a ministry would bring in its own data.
+
+## Contents
+
+- [The problem](#the-problem)
+- [Our solution](#our-solution)
+- [How it works](#how-it-works)
+- [Model and results](#model-and-results)
+- [SDG 12 alignment and impact](#sdg-12-alignment-and-impact)
+- [Limitations and responsible use](#limitations-and-responsible-use)
+- [Getting started](#getting-started)
+- [Project structure](#project-structure)
+- [Roadmap](#roadmap)
+- [Team](#team)
+
+## The problem
+
+ICUs are among the most resource-intensive parts of any health system, yet their capacity is usually planned **after** pressure appears. That creates waste in both directions:
+
+- **Over-preparation:** stockpiled drugs and protective equipment expire unused, and surge beds sit idle.
 - **Under-preparation:** sudden demand forces costly emergency procurement, urgent freight, cancelled surgeries and last-minute patient transfers.
 
-Health authorities lack a simple, data-driven way to see **where ICU demand will rise next**, early enough to redistribute existing resources.
+Health authorities lack a simple, data-driven way to see **where ICU demand will rise next**, early enough to redistribute the resources they already have.
 
-## Solution
+## Our solution
 
-CareWatch is a web application that **forecasts each health system's ICU occupancy one quarter ahead** using an XGBoost model trained on capacity, performance, workforce, respiratory illness and regional data.
+CareWatch gives planners a quarter's notice, using indicators most health ministries already collect.
 
-- **Forecast:** predicted ICU occupancy (%) for the next quarter
-- **Alert:** 🟢 Normal, 🟠 High (≥ 85%), 🔴 Critical (≥ 90%)
-- **Explain:** plain-language warning signs behind each alert
-- **Act:** recommended actions for each alert level
-- **Simulate:** what-if analysis on illness rates, staffing, beds and pandemic phase
-
-## SDG Alignment
-
-| Target | Contribution |
+| | What CareWatch does |
 |---|---|
-| **12.2:** Efficient use of resources | Matches oxygen, medicines and equipment to forecast demand |
-| **12.5:** Reduce waste generation | Fewer critical-care supplies expire unused |
-| **12.7:** Sustainable procurement | A quarter's notice replaces emergency purchasing with planned procurement |
-| **3.d:** Health early warning *(co-benefit)* | Flags capacity risk before ICUs are overwhelmed |
+| **Forecast** | Predicts each health system's ICU occupancy (%) for the next quarter |
+| **Alert** | 🟢 Normal (below 85%) · 🟠 High (85–90%) · 🔴 Critical (90% or more) |
+| **Explain** | Lists the warning signs behind each alert in plain language, such as staff vacancies, burnout or too few beds |
+| **Act** | Recommends actions for each alert level, from routine monitoring to opening surge beds and moving supplies |
+| **Simulate** | What-if analysis on occupancy, respiratory illness, nurses, beds, vacancies and outbreak phase |
 
-## Key Features
+**App features**
 
-- **Overview:** alert map, ranked early warnings and downloadable results
-- **Interactive dashboard:** forecast vs actual trends, risk heatmap, top-risk systems, driver analysis and regional comparison
-- **Health system profile:** forecast, history, warning signs, recommended actions and what-if simulator
-- **Data upload:** CSV template with validation for bringing in new data
-- **Model transparency:** accuracy metrics and feature importance
+- **Overview:** alert map, ranked early warnings and a downloadable forecast report
+- **Interactive dashboard:** actual vs forecast trends, highest-risk systems, a forecast heatmap, driver analysis and regional comparison
+- **Health system profile:** occupancy history, forecast, warning signs, recommended actions and the what-if simulator
+- **Data upload:** CSV template with validation, so new regions and quarters need no code changes
+- **Model transparency:** accuracy metrics and feature importance, built into the app
 
-## Tech Stack
+## How it works
 
-| Category | Tools |
-|---|---|
-| Language | Python |
-| Machine learning | XGBoost, scikit-learn |
-| Data processing | pandas, NumPy |
-| Application | Streamlit |
-| Visualisation | Plotly |
-| Development | Jupyter Notebook (Google Colab), Git, GitHub |
+```mermaid
+flowchart LR
+    A["This quarter's data<br/>occupancy, beds, staff,<br/>respiratory illness, region"] --> B["XGBoost model<br/>forecasts next quarter's<br/>ICU occupancy"]
+    B --> C{"Alert level<br/>higher of now<br/>or forecast"}
+    C -->|"90% or more"| D["🔴 Critical<br/>open surge beds,<br/>move supplies"]
+    C -->|"85–90%"| E["🟠 High<br/>check beds, staff<br/>and stock"]
+    C -->|"below 85%"| F["🟢 Normal<br/>routine monitoring"]
+```
 
-## Data and Methodology
+**Alert logic:** each alert uses the higher of current occupancy and the forecast. A system that is already near capacity is never shown as Normal, even if the model expects a small decline.
 
-**Dataset:** five linked tables (health performance, workforce, health systems, countries and dates) covering health systems across all six WHO regions and four income groups, 2018–2024.
+**Data pipeline** ([CareWatch_Model_Training.ipynb](CareWatch_Model_Training.ipynb)):
 
-**Pipeline** ([CareWatch_Model_Training.ipynb](CareWatch_Model_Training.ipynb)):
+1. Merged five linked tables (health performance, workforce, health systems, countries and dates), joining workforce data point-in-time with `merge_asof` to prevent leakage.
+2. Built the target: next quarter's ICU occupancy for each health system.
+3. Imputed missing values with medians and one-hot encoded the categorical features, giving 34 inputs.
+4. Split by time: trained on 2018–2023 (5,088 health-system quarters) and tested on 2024 (636).
+5. Trained an XGBoost regressor and compared it with a persistence baseline.
 
-1. Merged the tables, joining workforce data point-in-time (`merge_asof`) to prevent leakage
-2. Created the target: next quarter's ICU occupancy
-3. Imputed missing values with medians and one-hot encoded categorical features (34 features)
-4. Applied a time-based split: trained on 2018–2023 (5,088 rows), tested on 2024 (636 rows)
-5. Trained an XGBoost regressor and compared it with a persistence baseline
+## Model and results
 
-**Alert logic:** uses the higher of current and forecast occupancy, so systems that are already near capacity are never under-flagged.
-
-See [MODEL.md](MODEL.md) for full model details.
-
-## Results and Insights
-
-| Model | MAE | RMSE |
+| Model | MAE (points) | RMSE (points) |
 |---|---|---|
 | **CareWatch (XGBoost)** | **2.98** | **3.77** |
-| Baseline (no change) | 3.53 | – |
+| Baseline: next quarter = this quarter | 3.53 | – |
 
-Forecasts are within **~3 percentage points** of actual ICU occupancy, **16% more accurate** than the baseline.
+Settings: 300 trees, max depth 4, learning rate 0.05, subsample 0.8, column sample 0.8. Full details are in [MODEL.md](MODEL.md).
 
-**Key drivers:** current occupancy (69% of model gain), pandemic phase, health spending per capita, bed capacity and respiratory illness prevalence.
+**What drives the forecast**
 
-- ICU pressure is persistent: systems already near capacity need immediate action.
-- Respiratory illness and outbreak phase drive demand, so supply planning should follow surveillance data.
-- Low funding, few beds and workforce strain (nurse shortages, burnout) raise forecast risk.
+| Driver | Share of model gain |
+|---|---|
+| Current ICU occupancy | 69% |
+| Pandemic phase | 4.1% |
+| Health spending per person | 3.5% |
+| Beds per 1,000 people | 2.7% |
+| Respiratory illness prevalence | 2.5% |
 
-## Impact Measurement
+**Insights for planners**
+
+- **ICU pressure is persistent.** Systems already near capacity need action now, not next quarter.
+- **Outbreaks drive demand.** Respiratory illness and pandemic phase move the forecast, so supply planning should follow surveillance data.
+- **Structural weakness adds risk.** Low health spending, few beds and workforce strain (nurse shortages, vacancies, burnout) raise forecast pressure.
+
+## SDG 12 alignment and impact
+
+| Target | How CareWatch contributes |
+|---|---|
+| **12.2** Efficient use of natural resources | Matches oxygen, medicines and equipment to forecast demand |
+| **12.5** Reduce waste generation | Fewer critical-care supplies expire unused |
+| **12.7** Sustainable public procurement | A quarter's notice replaces emergency purchasing with planned procurement |
+| **3.d** Health early warning *(co-benefit)* | Flags capacity risk before ICUs are overwhelmed |
+
+**How we would measure impact** in a one-year pilot, against a pre-deployment baseline:
 
 | Area | Metric |
 |---|---|
@@ -104,18 +154,23 @@ Forecasts are within **~3 percentage points** of actual ICU occupancy, **16% mor
 | Environmental | Urgent freight shipments and related emissions |
 | Operational | Alert lead time before capacity breach; cancelled surgeries |
 
-These metrics are designed to be tracked over a one-year pilot against a pre-deployment baseline.
+**Built to scale**
 
-## Scalability and Sustainability
+- Runs on routine indicators most health ministries already collect.
+- Lightweight: forecasts in seconds on standard hardware, with no GPU.
+- New regions and quarters are added by CSV upload, with no code changes.
+- Retrainable each year with the included notebook, and hosted on Streamlit Community Cloud at no cost.
 
-- Uses routine indicators that most health ministries already collect
-- Lightweight model that runs in seconds on standard hardware, with no GPU required
-- New regions and periods are added via CSV upload, with no code changes
-- Retrainable annually with the included notebook; deployed on Streamlit Community Cloud at no cost
+## Limitations and responsible use
 
-## Getting Started
+- **Decision support, not a replacement for local knowledge.** Forecasts should inform planners, not override clinical or operational judgement.
+- **Regression to the mean.** The model pulls forecasts towards the average (about 75%), so very full ICUs can be under-forecast. The alert logic counters this by also using current occupancy.
+- **Illustrative demo data.** `data/sample_data.csv` contains illustrative inputs. The forecasts shown are genuine model outputs, but real decisions need real data.
+- **Quarterly horizon.** CareWatch is a planning tool, not real-time monitoring.
 
-**Try it online:** https://carewatch.streamlit.app/. You don't need to install anything.
+## Getting started
+
+**Try it online:** [carewatch.streamlit.app](https://carewatch.streamlit.app/). No installation needed.
 
 **Run locally** (Python 3.12+):
 
@@ -126,37 +181,51 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-The app opens at `http://localhost:8501` with sample data loaded.
+The app opens at `http://localhost:8501` with the sample data loaded.
 
-> **Note:** `data/sample_data.csv` contains illustrative inputs for demonstration. Forecasts are genuine model outputs.
+**Use your own data:** open the **Upload data** tab, download the CSV template, fill in one row per health system and quarter, and upload it. CareWatch validates the file and forecasts the next quarter for every row.
 
-## Project Structure
+## Project structure
 
 ```
 CareWatch/
 ├── app.py                          # Streamlit application
-├── dashboard.py                    # Interactive dashboard
+├── dashboard.py                    # Interactive dashboard tab
 ├── predictor.py                    # Model loading, forecasting and alert logic
 ├── carewatch_model.json            # Trained XGBoost model
-├── model_features.json             # Model feature list
+├── model_features.json             # Model feature list (34 inputs)
 ├── CareWatch_Model_Training.ipynb  # Data preparation, training and evaluation
 ├── MODEL.md                        # Model documentation
-├── data/sample_data.csv            # Sample input data
+├── data/sample_data.csv            # Illustrative sample input data
+├── docs/CareWatch_slides.pdf       # Pitch deck
 ├── scripts/make_sample_data.py     # Sample data generator
 └── requirements.txt
 ```
 
-## Future Work
+| Category | Tools |
+|---|---|
+| Language | Python |
+| Machine learning | XGBoost, scikit-learn |
+| Data processing | pandas, NumPy |
+| Application | Streamlit |
+| Visualisation | Plotly |
+| Development | Jupyter Notebook (Google Colab), Git, GitHub |
 
-- Forecast supply needs (oxygen, drugs, PPE) directly from predicted occupancy
-- Integrate with national health information systems such as DHIS2
-- Add prediction intervals and multi-quarter forecasts
-- Automated SMS and email alerts
+## Roadmap
+
+- **Real data:** connect national health information systems such as DHIS2.
+- **Earlier outbreak signals:** add disease case and weather data.
+- **Better surge capture:** retrain on more data, and add prediction intervals and multi-quarter forecasts.
+- **Supply forecasts:** estimate oxygen, drug and PPE needs directly from predicted occupancy.
+- **Automated alerts:** notify health officers by SMS or email.
 
 ## Team
 
 | Name | Role |
 |---|---|
-| Aishat Mukaila | Research, Ideation and Video Production |
-| Tey Yong Zhun | Machine Learning and Prototype Enhancement |
-| Blessing Adams | Full-Stack Prototype Developer |
+| **Aishat Mukaila** | Research, Ideation and Video Production |
+| **Tey Yong Zhun** | Machine Learning and Prototype Enhancement |
+| **Blessing Adams** | Full-Stack Prototype Developer |
+
+<p align="center">Built for the <b>10Alytics Global Hackathon 2026</b>.<br>
+<a href="https://carewatch.streamlit.app/">Try CareWatch live</a> · <a href="https://www.youtube.com/watch?v=yCua8HwOHLA">Watch the demo</a> · <a href="docs/CareWatch_slides.pdf">View the slides</a></p>
