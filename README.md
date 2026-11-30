@@ -37,8 +37,6 @@
 
 ## Demo
 
-[![Watch the CareWatch demo on YouTube](https://img.youtube.com/vi/yCua8HwOHLA/maxresdefault.jpg)](https://www.youtube.com/watch?v=yCua8HwOHLA)
-
 **Try it yourself in two minutes:** open [carewatch.streamlit.app](https://carewatch.streamlit.app/), then:
 
 1. **Overview:** see which health systems are on High or Critical alert next quarter, on the map and in the early-warning list.
